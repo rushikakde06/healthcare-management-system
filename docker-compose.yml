@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: healthcare-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: healthcare
+    ports:
+      - "5433:5432"
+    volumes:
+      - healthcare_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d healthcare"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: healthcare-all
+    depends_on:
+      db:
+        condition: service_healthy
+    # Single source of truth for LLM credentials. Values here are overridden by
+    # anything in `environment:` below, so keep LLM_*/AZURE_OPENAI_* out of it —
+    # sane defaults live in app/core/config.py.
+    env_file:
+      - HealthCareBackend/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/healthcare
+      SECRET_KEY: dev-secret-key
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      JIBRI_RECORDINGS_PATH: /app/data/jibri_recordings
+      VITE_API_BACKEND_URL: http://localhost:9412
+    ports:
+      - "7046:7046"
+      - "9412:9412"
+    restart: unless-stopped
+
+volumes:
+  healthcare_pg_data:

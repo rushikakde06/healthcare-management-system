@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: .
+    container_name: healthcare-frontend
+    ports:
+      - "7046:7046"  # Map host port 7046 to container port 7046
+    volumes:
+      - .:/app        # Mount current directory for hot reloading
+      - /app/node_modules  # Keep node_modules inside container
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env   # Load your .env variables
+    command: npm run dev
+    restart: unless-stopped
+    networks:
+      - shared-net
+
+networks:
+  shared-net:
+    external: true
